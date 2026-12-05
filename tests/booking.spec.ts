@@ -45,4 +45,60 @@ test.describe('Booking', () => {
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual(booking);
   });
+
+  test.describe('Filters', () => {
+    // GET /booking returns only ids, e.g. [{ bookingid: 1 }], so we compare ids.
+    async function findIds(request: APIRequestContext, query: Record<string, string>) {
+      const response = await request.get('/booking', { params: query });
+      expect(response.status()).toBe(200);
+      const list: { bookingid: number }[] = await response.json();
+      return list.map((item) => item.bookingid);
+    }
+
+    const dates = { checkin: '2031-06-10', checkout: '2031-06-15' };
+
+    test('should filter bookings by name', async ({ request }) => {
+      const { id, booking } = await createBooking(request);
+
+      const ids = await findIds(request, { firstname: booking.firstname, lastname: booking.lastname });
+
+      expect(ids).toEqual([id]);
+    });
+
+    test('should return no bookings when the name does not match', async ({ request }) => {
+      const ids = await findIds(request, { lastname: `NoSuchName-${Date.now()}` });
+
+      expect(ids).toEqual([]);
+    });
+
+    test('should filter bookings by check-in date', async ({ request }) => {
+      const { id } = await createBooking(request, buildBooking({ bookingdates: dates }));
+
+      const ids = await findIds(request, { checkin: '2031-06-09' });
+
+      expect(ids).toContain(id);
+    });
+
+    // Known bugs: the API docs say both filters return dates "greater than or equal to".
+    // test.fail() marks them as expected failures; if the API is fixed, they will alert us.
+    test('should include bookings that check in on the filter date', async ({ request }) => {
+      test.fail(true, 'Known bug: checkin filter uses "greater than" instead of "greater than or equal"');
+      const { id } = await createBooking(request, buildBooking({ bookingdates: dates }));
+
+      const ids = await findIds(request, { checkin: dates.checkin });
+
+      expect(ids).toContain(id);
+    });
+
+    test('should filter bookings by check-out date', async ({ request }) => {
+      test.fail(true, 'Known bug: checkout filter is inverted (behaves like "less than or equal")');
+      const { id } = await createBooking(request, buildBooking({ bookingdates: dates }));
+
+      const before = await findIds(request, { checkout: '2031-06-14' });
+      const after = await findIds(request, { checkout: '2031-06-16' });
+
+      expect(before).toContain(id);
+      expect(after).not.toContain(id);
+    });
+  });
 });
