@@ -11,7 +11,7 @@ The suite covers authentication, the full booking CRUD, permissions, missing res
 
 ## Highlights
 
-- **31 tests** run in CI on every push, in under 2 seconds
+- **31 tests** run in CI on every push, in seconds (no browser, only HTTP calls)
 - **Full CRUD coverage**: create, read, list and filter, update (PUT and PATCH), delete
 - **Negative testing**: missing token, invalid token, ids that do not exist, missing fields, wrong types, impossible dates
 - **Self-cleaning tests**: every booking a test creates is deleted afterwards, even when the API wrongly saves invalid data
