@@ -1,0 +1,17 @@
+{
+  "name": "api-tests-restful-booker",
+  "version": "1.0.0",
+  "description": "API tests for Restful Booker with Playwright and TypeScript",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

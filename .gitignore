@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit the real .env
+.env
+.env.*
+!.env.example
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs and editor files
+*.log
+.DS_Store
