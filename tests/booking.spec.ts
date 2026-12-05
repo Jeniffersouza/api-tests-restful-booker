@@ -46,6 +46,30 @@ test.describe('Booking', () => {
     expect(await response.json()).toEqual(booking);
   });
 
+  test('should update a booking', async ({ request, token }) => {
+    const { id, booking } = await createBooking(request);
+    const changes = buildBooking({
+      firstname: 'Updated',
+      lastname: booking.lastname,
+      totalprice: 250,
+      depositpaid: !booking.depositpaid,
+      bookingdates: { checkin: '2031-02-01', checkout: '2031-02-03' },
+      additionalneeds: 'Late checkout',
+    });
+
+    const response = await request.put(`/booking/${id}`, {
+      data: changes,
+      headers: { Cookie: `token=${token}` },
+    });
+
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual(changes);
+
+    // The response could say "ok" without saving: read it back to be sure.
+    const saved = await request.get(`/booking/${id}`);
+    expect(await saved.json()).toEqual(changes);
+  });
+
   test.describe('Filters', () => {
     // GET /booking returns only ids, e.g. [{ bookingid: 1 }], so we compare ids.
     async function findIds(request: APIRequestContext, query: Record<string, string>) {
