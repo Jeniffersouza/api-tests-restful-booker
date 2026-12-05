@@ -70,6 +70,39 @@ test.describe('Booking', () => {
     expect(await saved.json()).toEqual(changes);
   });
 
+  test('should partially update a booking', async ({ request, token }) => {
+    const { id, booking } = await createBooking(request);
+
+    const response = await request.patch(`/booking/${id}`, {
+      data: { totalprice: 999 },
+      headers: { Cookie: `token=${token}` },
+    });
+
+    expect(response.status()).toBe(200);
+    // Only the price changes; every other field must stay the same.
+    const expected = { ...booking, totalprice: 999 };
+    expect(await response.json()).toEqual(expected);
+
+    const saved = await request.get(`/booking/${id}`);
+    expect(await saved.json()).toEqual(expected);
+  });
+
+  test('should delete a booking', async ({ request, token }) => {
+    const { id } = await createBooking(request);
+
+    const response = await request.delete(`/booking/${id}`, {
+      headers: { Cookie: `token=${token}` },
+    });
+
+    // The API answers 201 Created here; 200 or 204 would be the usual code (see docs/bug-reports).
+    expect(response.ok()).toBeTruthy();
+    const deleted = await request.get(`/booking/${id}`);
+    expect(deleted.status()).toBe(404);
+
+    // Already deleted: take it off the cleanup list.
+    createdIds.splice(createdIds.indexOf(id), 1);
+  });
+
   test.describe('Filters', () => {
     // GET /booking returns only ids, e.g. [{ bookingid: 1 }], so we compare ids.
     async function findIds(request: APIRequestContext, query: Record<string, string>) {
