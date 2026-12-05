@@ -18,7 +18,20 @@ The suite covers authentication, the full booking CRUD, permissions, missing res
 - **Known bugs as code**: 13 tests describe the *correct* behaviour and are marked with `test.fail()`, so the suite stays green but alerts us if the API changes
 - **No secrets in the code**: credentials come from a local `.env` file or GitHub secrets
 
+![Playwright HTML report: 31 of 31 tests passed](docs/images/test-report.png)
+
 ## Test coverage
+
+| Area | Tests | What is checked |
+| --- | --- | --- |
+| Health and auth | 3 | API is up, token with valid and invalid credentials |
+| Booking CRUD and filters | 10 | Create, get, filter, update (PUT and PATCH), delete |
+| Negative cases | 18 | Missing or invalid token, ids that do not exist, missing fields, invalid values |
+
+<details>
+<summary><b>Full list of scenarios by endpoint</b></summary>
+
+<br>
 
 ✅ passing · 🐞 known bug (`test.fail`, see [Known bugs](#known-bugs))
 
@@ -45,6 +58,8 @@ The suite covers authentication, the full booking CRUD, permissions, missing res
 | `DELETE /booking/{id}` | should delete a booking | ✅ |
 | `DELETE /booking/{id}` | should not delete a booking without a token / with an invalid token (2 tests) | ✅ |
 | `DELETE /booking/{id}` | should return 404 when deleting a booking that does not exist | 🐞 BUG-004 |
+
+</details>
 
 **Total: 31 tests, of which 18 pass and 13 are known bugs.**
 
@@ -77,6 +92,7 @@ api-tests-restful-booker/
 ├── .github/workflows/
 │   └── api-tests.yml          CI pipeline: type check, run tests, upload report
 ├── docs/bug-reports/          The 4 bug reports
+├── docs/images/               Report screenshot used in this README
 ├── fixtures/
 │   ├── env.ts                 Reads required environment variables
 │   └── test.ts                Fixtures: auth token and self-cleaning bookings
