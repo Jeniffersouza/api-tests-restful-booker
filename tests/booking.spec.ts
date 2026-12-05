@@ -1,29 +1,9 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { type Booking, buildBooking } from '../test-data/booking';
+import { buildBooking } from '../test-data/booking';
 
 test.describe('Booking', () => {
-  // Bookings created by a test are deleted after it, so tests never share data.
-  const createdIds: number[] = [];
-
-  // Setup helper: creates a booking through the API and registers it for cleanup.
-  async function createBooking(request: APIRequestContext, booking: Booking = buildBooking()) {
-    const response = await request.post('/booking', { data: booking });
-    expect(response.ok(), 'setup: create booking').toBeTruthy();
-    const { bookingid } = await response.json();
-    createdIds.push(bookingid);
-    return { id: bookingid as number, booking };
-  }
-
-  test.afterEach(async ({ request, token }) => {
-    for (const id of createdIds) {
-      const response = await request.delete(`/booking/${id}`, { headers: { Cookie: `token=${token}` } });
-      expect(response.ok(), `cleanup: delete booking ${id}`).toBeTruthy();
-    }
-    createdIds.length = 0;
-  });
-
-  test('should create a booking', async ({ request }) => {
+  test('should create a booking', async ({ request, bookings }) => {
     const booking = buildBooking();
 
     const response = await request.post('/booking', { data: booking });
@@ -31,14 +11,14 @@ test.describe('Booking', () => {
     // The API answers 200 OK here; 201 Created would be the usual code (see docs/bug-reports).
     expect(response.ok()).toBeTruthy();
     const body = await response.json();
-    createdIds.push(body.bookingid);
+    bookings.track(body.bookingid);
 
     expect(typeof body.bookingid).toBe('number');
     expect(body.booking).toEqual(booking);
   });
 
-  test('should get a booking by id', async ({ request }) => {
-    const { id, booking } = await createBooking(request);
+  test('should get a booking by id', async ({ request, bookings }) => {
+    const { id, booking } = await bookings.create();
 
     const response = await request.get(`/booking/${id}`);
 
@@ -46,8 +26,8 @@ test.describe('Booking', () => {
     expect(await response.json()).toEqual(booking);
   });
 
-  test('should update a booking', async ({ request, token }) => {
-    const { id, booking } = await createBooking(request);
+  test('should update a booking', async ({ request, token, bookings }) => {
+    const { id, booking } = await bookings.create();
     const changes = buildBooking({
       firstname: 'Updated',
       lastname: booking.lastname,
@@ -70,8 +50,8 @@ test.describe('Booking', () => {
     expect(await saved.json()).toEqual(changes);
   });
 
-  test('should partially update a booking', async ({ request, token }) => {
-    const { id, booking } = await createBooking(request);
+  test('should partially update a booking', async ({ request, token, bookings }) => {
+    const { id, booking } = await bookings.create();
 
     const response = await request.patch(`/booking/${id}`, {
       data: { totalprice: 999 },
@@ -87,8 +67,8 @@ test.describe('Booking', () => {
     expect(await saved.json()).toEqual(expected);
   });
 
-  test('should delete a booking', async ({ request, token }) => {
-    const { id } = await createBooking(request);
+  test('should delete a booking', async ({ request, token, bookings }) => {
+    const { id } = await bookings.create();
 
     const response = await request.delete(`/booking/${id}`, {
       headers: { Cookie: `token=${token}` },
@@ -100,7 +80,7 @@ test.describe('Booking', () => {
     expect(deleted.status()).toBe(404);
 
     // Already deleted: take it off the cleanup list.
-    createdIds.splice(createdIds.indexOf(id), 1);
+    bookings.untrack(id);
   });
 
   test.describe('Filters', () => {
@@ -114,8 +94,8 @@ test.describe('Booking', () => {
 
     const dates = { checkin: '2031-06-10', checkout: '2031-06-15' };
 
-    test('should filter bookings by name', async ({ request }) => {
-      const { id, booking } = await createBooking(request);
+    test('should filter bookings by name', async ({ request, bookings }) => {
+      const { id, booking } = await bookings.create();
 
       const ids = await findIds(request, { firstname: booking.firstname, lastname: booking.lastname });
 
@@ -128,8 +108,8 @@ test.describe('Booking', () => {
       expect(ids).toEqual([]);
     });
 
-    test('should filter bookings by check-in date', async ({ request }) => {
-      const { id } = await createBooking(request, buildBooking({ bookingdates: dates }));
+    test('should filter bookings by check-in date', async ({ request, bookings }) => {
+      const { id } = await bookings.create(buildBooking({ bookingdates: dates }));
 
       const ids = await findIds(request, { checkin: '2031-06-09' });
 
@@ -138,18 +118,18 @@ test.describe('Booking', () => {
 
     // Known bugs: the API docs say both filters return dates "greater than or equal to".
     // test.fail() marks them as expected failures; if the API is fixed, they will alert us.
-    test('should include bookings that check in on the filter date', async ({ request }) => {
+    test('should include bookings that check in on the filter date', async ({ request, bookings }) => {
       test.fail(true, 'Known bug: checkin filter uses "greater than" instead of "greater than or equal"');
-      const { id } = await createBooking(request, buildBooking({ bookingdates: dates }));
+      const { id } = await bookings.create(buildBooking({ bookingdates: dates }));
 
       const ids = await findIds(request, { checkin: dates.checkin });
 
       expect(ids).toContain(id);
     });
 
-    test('should filter bookings by check-out date', async ({ request }) => {
+    test('should filter bookings by check-out date', async ({ request, bookings }) => {
       test.fail(true, 'Known bug: checkout filter is inverted (behaves like "less than or equal")');
-      const { id } = await createBooking(request, buildBooking({ bookingdates: dates }));
+      const { id } = await bookings.create(buildBooking({ bookingdates: dates }));
 
       const before = await findIds(request, { checkout: '2031-06-14' });
       const after = await findIds(request, { checkout: '2031-06-16' });
