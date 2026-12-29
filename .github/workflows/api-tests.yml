@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  # Also runs every Monday at 06:00 UTC, so a change in the API under test
+  # is caught even when the code does not change.
+  schedule:
+    - cron: '0 6 * * 1'
 
 jobs:
   test:

@@ -146,7 +146,7 @@ Fill in `BOOKER_USERNAME` and `BOOKER_PASSWORD` in `.env`. The values are publis
 
 ## Continuous integration
 
-The [workflow](.github/workflows/api-tests.yml) runs on every push and pull request to `main`, and can also be started by hand. It does the following:
+The [workflow](.github/workflows/api-tests.yml) runs on every push and pull request to `main`, and can also be started by hand. It also runs on a schedule every Monday at 06:00 UTC, so a change in the API under test is caught even when the code does not change. It does the following:
 
 1. Installs dependencies with `npm ci`
 2. Checks TypeScript types
